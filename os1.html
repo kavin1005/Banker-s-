@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Banker's Algorithm Simulator</title>
+    <style>
+        body { font-family: Arial; text-align: center; background: #f5f5f5; }
+        table { margin: 10px auto; border-collapse: collapse; }
+        td, th { border: 1px solid black; padding: 8px; }
+        input { width: 50px; }
+        button { padding: 10px; margin: 10px; }
+    </style>
+</head>
+<body>
+
+<h2>Banker's Algorithm Simulator</h2>
+
+<label>Processes: </label>
+<input type="number" id="p" value="5">
+<label>Resources: </label>
+<input type="number" id="r" value="3">
+<br>
+<button onclick="generateTables()">Generate Tables</button>
+
+<div id="tables"></div>
+
+<button onclick="calculate()">Check Safe State</button>
+
+<div id="output"></div>
+
+<script>
+function generateTables() {
+    let p = document.getElementById('p').value;
+    let r = document.getElementById('r').value;
+    let html = '';
+
+    function createTable(name) {
+        let table = `<h3>${name}</h3><table>`;
+        table += "<tr>";
+        for (let j = 0; j < r; j++) {
+            table += `<th>R${j}</th>`;
+        }
+        table += "</tr>";
+
+        for (let i = 0; i < p; i++) {
+            table += '<tr>';
+            for (let j = 0; j < r; j++) {
+                table += `<td><input type='number' id='${name}-${i}-${j}' value='0'></td>`;
+            }
+            table += '</tr>';
+        }
+        table += '</table>';
+        return table;
+    }
+
+    html += createTable('Allocation');
+    html += createTable('Max');
+
+    html += '<h3>Available</h3><table><tr>';
+    for (let j = 0; j < r; j++) {
+        html += `<td><input type='number' id='avail-${j}' value='0'></td>`;
+    }
+    html += '</tr></table>';
+
+    document.getElementById('tables').innerHTML = html;
+}
+
+function calculate() {
+    let p = document.getElementById('p').value;
+    let r = document.getElementById('r').value;
+
+    let alloc = [], max = [], need = [], avail = [];
+
+    for (let i = 0; i < p; i++) {
+        alloc[i] = [];
+        max[i] = [];
+        need[i] = [];
+        for (let j = 0; j < r; j++) {
+            alloc[i][j] = parseInt(document.getElementById(`Allocation-${i}-${j}`).value);
+            max[i][j] = parseInt(document.getElementById(`Max-${i}-${j}`).value);
+            need[i][j] = max[i][j] - alloc[i][j];
+        }
+    }
+
+    for (let j = 0; j < r; j++) {
+        avail[j] = parseInt(document.getElementById(`avail-${j}`).value);
+    }
+
+    let finish = new Array(p).fill(false);
+    let safeSeq = [];
+
+    for (let count = 0; count < p; count++) {
+        for (let i = 0; i < p; i++) {
+            if (!finish[i]) {
+                let canRun = true;
+                for (let j = 0; j < r; j++) {
+                    if (need[i][j] > avail[j]) {
+                        canRun = false;
+                        break;
+                    }
+                }
+
+                if (canRun) {
+                    for (let j = 0; j < r; j++) {
+                        avail[j] += alloc[i][j];
+                    }
+                    safeSeq.push("Process " + i);
+                    finish[i] = true;
+                }
+            }
+        }
+    }
+
+    let output = "<h2>Banker's Algorithm Result</h2>";
+
+    // Need Matrix Table
+    output += "<h3>Need Matrix:</h3><table>";
+    output += "<tr><th>Process</th>";
+    for (let j = 0; j < r; j++) {
+        output += `<th>Resource ${j}</th>`;
+    }
+    output += "</tr>";
+
+    for (let i = 0; i < p; i++) {
+        output += `<tr><td>Process ${i}</td>`;
+        for (let j = 0; j < r; j++) {
+            output += `<td>${need[i][j]}</td>`;
+        }
+        output += "</tr>";
+    }
+    output += "</table>";
+
+    // Result
+    if (safeSeq.length == p) {
+        output += "<p><b>The system is in a safe state.</b></p>";
+        output += "<p>Safe sequence: " + safeSeq.join(" → ") + "</p>";
+    } else {
+        output += "<p><b>System is NOT in safe state</b></p>";
+    }
+
+    document.getElementById('output').innerHTML = output;
+}
+</script>
+
+</body>
+</html>
